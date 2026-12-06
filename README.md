@@ -7,7 +7,11 @@ It is compatible with Homeassistant. Compatible with 0.96-inch, 1.3-inch, and 2.
 Video tutorials and 3D case will be added here in future updates.<br />
 ## 魔改大金BRY88AB151K空气传感器<br />
 单机实现天气, 温湿度, PM2.5, CO2, TVOC检测与显示，亦可接入Homeassistant得到更多功能<br />
-适配0.96/1.3/2.42英寸OLED显示屏，视频教程及3D打印外壳（优化中）待后续此处更新<br />
+适配1.3/2.42英寸OLED显示屏<br />
+硬件篇教程：https://www.bilibili.com/video/BV1dyCuzLEz1/<br />
+软件篇教程：（正在录）<br />
+1.3"OLED外壳：https://makerworld.com.cn/zh/models/3405144<br />
+2.42"OLED外壳：https://makerworld.com.cn/zh/models/3405150<br />
 
 #### 灵感来自louliangsheng大佬的[项目](https://github.com/louliangsheng/daikin-air-sensor.) <br />
 原版项目已经不能在新版Esphome下编译，遂重写了整个项目，已经更新了16个版本了(x)<br />
@@ -25,8 +29,8 @@ Video tutorials and 3D case will be added here in future updates.<br />
 以下是屏幕尺寸对比：
 ![image](https://github.com/Yamada-da/DaikinOLED/blob/main/Images/ScreenSize.jpg)
 #### 拆机步骤：
-1. 使用两片0.1mm厚度三角形撬片，一片由CO2至TVOC之间的边框缝隙插入，另一片由CO2至WiFi图标直接的缝隙插入，并且向外撬动，撬开上盖
-2. 小心的剪开轧带（请勿伤到内部数据线）
+1. 使用两片0.1mm厚度三角形撬片，一片由CO2至TVOC之间的边框缝隙插入，另一片由CO2至WiFi图标之间的缝隙插入，并且向外撬动，撬开上盖
+2. 小心的剪开扎带（请勿伤到内部数据线）
 3. 按住4个插头并向后拔下，取出主板，H2OC的USB接口和指示灯面板上盖可先放置一旁<br />
 
 #### 焊接步骤：
@@ -72,6 +76,9 @@ Video tutorials and 3D case will be added here in future updates.<br />
 6. 是否会支持甲醛模块：理论上已经实现，但相关库作者没有提供开源协议，后续可能尝试以提供部分调用相关库的代码形式发布
 7. 是否会支持BRY88AA151K型号的传感器：AA款使用了不同传感器，大部分也是库开源协议问题，后续可能会跟进<br />
 
+#### 更新计划：
+1. 下版本更新一下PM2.5传感器的检测策略，增加一个智能些的方案<br />
+
 #### 感谢列表，献给伟大的开源项目：
 Esphome项目：[Esphome](https://github.com/esphome/esphome.)<br />
 louliangsheng大佬的：[daikin-air-sensor](https://github.com/louliangsheng/daikin-air-sensor.)<br />
@@ -83,7 +90,7 @@ louliangsheng大佬的：[daikin-air-sensor](https://github.com/louliangsheng/da
 [meteocons](https://demo.alessioatzeni.com/meteocons/)
 
 #### 一些废话：
-1. 作者做了十多只测试用少量成品，上架咸鱼后放连接，售罄应该不补了（卖的贵，严肃推荐你自制，难度仅2/5星）
+1. 作者做了十多只测试用少量成品，闲鱼搜索用户：亚麻吃瓜，售罄应该不补了（卖的贵，严肃推荐你自制，难度仅2/5星）
 2. 温度偏移量(Temperature Offset = +4.5)与湿度增益值(Humidity Gain = 1.13)已经过多台温湿度计确认和匹配，如果有更精确的校准数值请提交issue
 3. 设备的CO2测量值，在完成校准之后精度和响应速度还是非常不错的，测试与青萍CO2检测仪使用的Sensirion SCD4x相差无几
 4. 如果各位大佬有可以精准测量总挥发性有机化合物的增益值(TVOC Gain)的请提交issue，目前设备数值未必可靠<br />
