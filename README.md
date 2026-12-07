@@ -9,7 +9,7 @@ Video tutorials and 3D case will be added here in future updates.<br />
 单机实现天气, 温湿度, PM2.5, CO2, TVOC检测与显示，亦可接入Homeassistant得到更多功能<br />
 适配1.3/2.42英寸OLED显示屏<br />
 硬件篇教程：https://www.bilibili.com/video/BV1dyCuzLEz1/<br />
-软件篇教程：（正在录）<br />
+软件篇教程：https://www.bilibili.com/video/BV1ARCgzbEWP/<br />
 1.3"OLED外壳：https://makerworld.com.cn/zh/models/3405144<br />
 2.42"OLED外壳：https://makerworld.com.cn/zh/models/3405150<br />
 
