@@ -76,8 +76,12 @@ Video tutorials and 3D case will be added here in future updates.<br />
 6. 是否会支持甲醛模块：理论上已经实现，但相关库作者没有提供开源协议，后续可能尝试以提供部分调用相关库的代码形式发布
 7. 是否会支持BRY88AA151K型号的传感器：AA款使用了不同传感器，大部分也是库开源协议问题，后续可能会跟进<br />
 
+#### 最近更新：
+1. V2.7版已添加智能PM2.5检测模式，检测到超出基线阈值则执行持续，直到到稳定新阈值（数值均可自定义）<br />
+2. 临时修复上游ESPHome更新带来的CM1106传感器BUG（来自[#1](https://github.com/Yamada-da/DaikinOLED/issues/1) 感谢 @Nbdyan），等待上游修复后再跟进[#24002](https://github.com/esphome/esphome/pull/24002)<br />
+
 #### 更新计划：
-1. 下版本更新一下PM2.5传感器的检测策略，增加一个智能些的方案<br />
+1. 探究下屏幕新玩法<br />
 
 #### 感谢列表，献给伟大的开源项目：
 Esphome项目：[Esphome](https://github.com/esphome/esphome.)<br />
