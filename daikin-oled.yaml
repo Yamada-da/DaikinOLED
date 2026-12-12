@@ -2,7 +2,7 @@ substitutions:
   # --- 基础设备配置 ---
   dev_name: "daikin-air-sensor"   # 设备名称 (多台设备可在此更改设备名)
   pm_sensor_type: "pm2105"        # 选填pm2005(银色版本)或pm2105(黑色版本)
-  fw_version: "v2.6"              # 固件版本号
+  fw_version: "v2.7"              # 固件版本号
 
   # --- 显示屏硬件配置 ---
   display_model: "SH1106 128x64"  # SSD1306 128x64(0.96/2.42英寸含SSD1309)/SH1106 128x64(1.3英寸)/SH1107 128x128(1.5英寸，未测试)
@@ -36,6 +36,11 @@ esphome:
             - script.execute: carousel_loop
             - script.execute: weather_auto_poll_task
       # 根据断电恢复的模式，决定启动哪种PM2.5传感器策略
+      - if:
+          condition:
+            lambda: 'return id(pm_control_mode).current_option() == "Smart";'
+          then:
+            - script.execute: pm_smart_script
       - if:
           condition:
             lambda: 'return id(pm_control_mode).current_option() == "Interval Poll";'
@@ -129,6 +134,22 @@ globals:
   - id: obs2_type              # 2号障碍物的类型
     type: int
     initial_value: '0'
+  - id: pm_smart_baseline     # 上一次平稳时的 PM2.5 基线
+    type: float
+    # restore_value: true     # 如果需要断电恢复时保持基线记忆 → 删除此行注释
+    initial_value: 'NAN'      # NAN 表示尚未建立基线，首次采样只建立不触发
+  - id: pm_smart_tracking     # 是否正处于突变持续追踪阶段
+    type: bool
+    initial_value: 'false'
+  - id: pm_track_ref          # 平稳判定窗口的参考值
+    type: float
+    initial_value: '0.0'
+  - id: pm_stable_ms          # 已连续平稳的毫秒数
+    type: uint32_t
+    initial_value: '0'
+  - id: pm_track_start_ms     # 追踪阶段起始时间戳（用于超时兜底）
+    type: uint32_t
+    initial_value: '0'
 
 esp32:
   board: nodemcu-32s
@@ -203,6 +224,11 @@ uart:
     rx_pin: 16
     tx_pin: 17
     baud_rate: 9600
+
+external_components:  # 临时性回退修复，上游ESPHome中CM1106驱动存在Bug，等待已修复代码合并PR
+  - source: github://esphome/esphome@2026.10.0
+    components: [cm1106]
+    refresh: never
 
 i2c:
   - id: pm_i2c
@@ -473,21 +499,21 @@ select:
     id: pm_control_mode
     icon: "mdi:cog"
     options:
+      - "Smart"          # 智能（定时为基础，突变自动持续追踪至平稳）
       - "Interval Poll"  # 定时刷新
       - "Continuous"     # 持续监测
       - "Single Poll"    # 单次刷新
       - "Off"            # 关闭
-    initial_option: "Interval Poll"
+    initial_option: "Smart"
     optimistic: true
     restore_value: true
     entity_category: "config"
     set_action:
       then:
-        # 一旦模式切换，立刻强制停止所有正在运行的临时/循环任务
         - script.stop: pm_interval_script
         - script.stop: pm_single_script
-        
-        # 根据用户的选择，分流执行不同动作
+        - script.stop: pm_smart_script
+        - lambda: 'id(pm_smart_tracking) = false;'
         - if:
             condition:
               lambda: 'return x == "Continuous";'
@@ -508,6 +534,11 @@ select:
               lambda: 'return x == "Interval Poll";'
             then:
               - script.execute: pm_interval_script
+        - if:
+            condition:
+              lambda: 'return x == "Smart";'
+            then:
+              - script.execute: pm_smart_script
 
 number:
   - platform: template
@@ -797,6 +828,42 @@ number:
             // 将 10-100 的数值转换为 0.1-1.0 给屏幕组件
             id(oled_display).set_contrast(x / 100.0);
     restore_value: true
+  - platform: template
+    name: "PM Smart Trigger Delta"   # 突变触发阈值
+    id: pm_smart_trigger_delta
+    optimistic: true
+    unit_of_measurement: "µg/m³"
+    min_value: 10
+    max_value: 100
+    step: 5
+    initial_value: 30
+    mode: box
+    restore_value: true
+    entity_category: "config"
+  - platform: template
+    name: "PM Smart Stable Time"     # 需连续平稳多久才回落 Interval
+    id: pm_smart_stable_time
+    optimistic: true
+    unit_of_measurement: "s"
+    min_value: 60
+    max_value: 600
+    step: 30
+    initial_value: 180
+    mode: box
+    restore_value: true
+    entity_category: "config"
+  - platform: template
+    name: "PM Smart Max Hold"        # 持续追踪的安全上限
+    id: pm_smart_max_hold
+    optimistic: true
+    unit_of_measurement: "min"
+    min_value: 5
+    max_value: 120
+    step: 5
+    initial_value: 30
+    mode: box
+    restore_value: true
+    entity_category: "config"
 
 binary_sensor:
   - platform: template
@@ -903,6 +970,11 @@ binary_sensor:
               // 非游戏中：松开按键时停掉长按重置计时（短按点按不会触发重置）
               id(reset_hold_script).stop();
             }
+  - platform: template
+    name: "[DEBUG]PM Smart Tracking"
+    id: pm_smart_tracking_flag
+    entity_category: "diagnostic"
+    lambda: 'return id(pm_smart_tracking);'
 
 
 button:
@@ -1360,6 +1432,76 @@ script:
             - script.execute: pm_hw_off
             # 动态延时：读取用户设定的分钟数，转换为毫秒后减去已经消耗的120秒
             - delay: !lambda "return (id(pm_poll_interval).state * 60000) - 120000;"
+  
+  # 5. 业务层：智能监测任务 (Interval 为基础 + 突变自动持续追踪)
+  - id: pm_smart_script
+    mode: restart
+    then:
+      - lambda: 'id(pm_smart_tracking) = false;'
+      - while:
+          condition:
+            lambda: 'return true;'
+          then:
+            # ===== 阶段一：常规 Interval 采样 (风扇开 120 秒) =====
+            - script.execute: pm_hw_on
+            - delay: 120s
+            - lambda: |-
+                if (id(pm25_val).has_state() && !isnan(id(pm25_val).state)) {
+                  float cur = id(pm25_val).state;
+                  if (isnan(id(pm_smart_baseline))) {
+                    id(pm_smart_baseline) = cur;  // 首次运行只建立基线
+                  } else {
+                    float delta = fabs(cur - id(pm_smart_baseline));
+                    if (delta >= id(pm_smart_trigger_delta).state) {
+                      id(pm_smart_tracking) = true;  // 升/降都触发
+                      ESP_LOGI("PM_SMART", "Sudden change: %.0f -> %.0f (|d|=%.0f), enter tracking",
+                               id(pm_smart_baseline), cur, delta);
+                    } else {
+                      id(pm_smart_baseline) = cur;   // 平稳，刷新基线
+                    }
+                  }
+                }
+            # ===== 阶段二：突变后持续追踪 (风扇保持常开) =====
+            - if:
+                condition:
+                  lambda: 'return id(pm_smart_tracking);'
+                then:
+                  - lambda: |-
+                      id(pm_track_ref) = id(pm25_val).state;
+                      id(pm_stable_ms) = 0;
+                      id(pm_track_start_ms) = millis();
+                  - while:
+                      condition:
+                        lambda: |-
+                          // 退出A：连续平稳时长达标
+                          if (id(pm_stable_ms) >= (uint32_t)(id(pm_smart_stable_time).state * 1000)) return false;
+                          // 退出B：超过最大持续运行时间 (兜底)
+                          if (millis() - id(pm_track_start_ms) >= (uint32_t)(id(pm_smart_max_hold).state * 60000)) return false;
+                          return true;
+                      then:
+                        - delay: 10s   # 与 pm2005 的 update_interval 保持一致
+                        - lambda: |-
+                            if (id(pm25_val).has_state() && !isnan(id(pm25_val).state)) {
+                              float cur = id(pm25_val).state;
+                              // 平稳带宽：低浓度 ±5，高浓度 ±10% (适应传感器噪声)
+                              float band = std::max(5.0f, id(pm_track_ref) * 0.10f);
+                              if (fabs(cur - id(pm_track_ref)) <= band) {
+                                id(pm_stable_ms) += 10000;  // 相对窗口起点仍平稳，累计
+                              } else {
+                                id(pm_track_ref) = cur;     // 仍在变化，重置窗口
+                                id(pm_stable_ms) = 0;
+                              }
+                            }
+                  - lambda: |-
+                      // 追踪结束：当前值成为新基线，回落 Interval 节奏
+                      if (id(pm25_val).has_state() && !isnan(id(pm25_val).state)) {
+                        id(pm_smart_baseline) = id(pm25_val).state;
+                      }
+                      id(pm_smart_tracking) = false;
+                      ESP_LOGI("PM_SMART", "Stabilized at %.0f, back to interval polling", id(pm_smart_baseline));
+            # ===== 阶段三：关风扇，休眠到下一轮询周期 =====
+            - script.execute: pm_hw_off
+            - delay: !lambda 'return (id(pm_poll_interval).state * 60000) - 120000;'
 
 font:
   - file: "FinlandicaHeadline-Regular.ttf"
