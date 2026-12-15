@@ -134,20 +134,20 @@ globals:
   - id: obs2_type              # 2号障碍物的类型
     type: int
     initial_value: '0'
-  - id: pm_smart_baseline     # 上一次平稳时的 PM2.5 基线
+  - id: pm_smart_baseline      # 上一次平稳时的 PM2.5 基线
     type: float
-    # restore_value: true     # 如果需要断电恢复时保持基线记忆 → 删除此行注释
-    initial_value: 'NAN'      # NAN 表示尚未建立基线，首次采样只建立不触发
-  - id: pm_smart_tracking     # 是否正处于突变持续追踪阶段
+    # restore_value: true      # 如果需要断电恢复时保持基线记忆 → 删除此行注释
+    initial_value: 'NAN'       # NAN 表示尚未建立基线，首次采样只建立不触发
+  - id: pm_smart_tracking      # 是否正处于突变持续追踪阶段
     type: bool
     initial_value: 'false'
-  - id: pm_track_ref          # 平稳判定窗口的参考值
+  - id: pm_track_ref           # 平稳判定窗口的参考值
     type: float
     initial_value: '0.0'
-  - id: pm_stable_ms          # 已连续平稳的毫秒数
+  - id: pm_stable_ms           # 已连续平稳的毫秒数
     type: uint32_t
     initial_value: '0'
-  - id: pm_track_start_ms     # 追踪阶段起始时间戳（用于超时兜底）
+  - id: pm_track_start_ms      # 追踪阶段起始时间戳（用于超时兜底）
     type: uint32_t
     initial_value: '0'
 
@@ -160,9 +160,9 @@ wifi:
   networks:
   - ssid: 'WiFi-a' # 在此填写WiFi账号密码可免配网自动连接
     password: 'passworda'
-  #   bssid: AA:AA:AA:AA:AA:AA  # Mesh网络可键入MAC地址设置主次路由连接优先级
-  #   priority: 1               # 最高优先级
-  # - ssid: "WiFi-b"            # 配置Mesh网络时请设置为WiFi-a输入的相同WiFi名
+  #   bssid: AA:AA:AA:AA:AA:AA # Mesh网络可键入MAC地址设置主次路由连接优先级
+  #   priority: 1              # 最高优先级
+  # - ssid: "WiFi-b"           # 配置Mesh网络时请设置为WiFi-a输入的相同WiFi名
   #   password: "passwordb"
   #   bssid: BB:BB:BB:BB:BB:BB
   #   priority: 2
@@ -177,7 +177,7 @@ wifi:
     then:
       - script.stop: carousel_loop     # 掐断正在运行的日常轮播（防止中途切页）
       - lambda: |-
-          id(next_page_id) = 98;        // 将下一页指向 WiFi 页面 (ID 为 98)
+          id(next_page_id) = 98;       // 将下一页指向 WiFi 页面 (ID 为 98)
           id(is_animating) = true;     // 开启切屏动画特效
       - delay: 5s # 连上 WiFi 后先等待 5 秒（让网络彻底稳定）且显示WiFi信息 5 秒钟
       - script.execute: fetch_weather  # 自动执行一次天气抓取脚本
@@ -284,12 +284,14 @@ sensor:
             float scaled = x * id(tvoc_gain).state;
             return std::min(scaled, id(tvoc_max).state);
             
-    eco2_baseline:  # eCO2基线数据 可整段注释隐藏
+    eco2_baseline:   # eCO2基线数据
       name: "[DEBUG]SGP30 eCO2 Baseline"
       entity_category: "diagnostic"
-    tvoc_baseline:  # TVOC基线数据 可整段注释隐藏
+      internal: true # 注释此行可开启调试
+    tvoc_baseline:   # TVOC基线数据
       name: "[DEBUG]SGP30 TVOC Baseline"
       entity_category: "diagnostic"
+      internal: true # 注释此行可开启调试
 
   - platform: hdc1080
     i2c_id: hmi_i2c
@@ -312,18 +314,20 @@ sensor:
     id: wifi_rssi_val   # 供屏幕读取的信号强度 ID
     entity_category: "diagnostic"
     
-  - platform: template  # 剩余内存，可整段注释隐藏
+  - platform: template  # 剩余内存
     name: "[DEBUG]Free Heap"
     id: free_heap
     entity_category: "diagnostic"
+    internal: true      # 注释此行可开启调试
     lambda: return xPortGetFreeHeapSize();
     update_interval: 60s
     unit_of_measurement: "B"
     
-  - platform: uptime    # 运行时长，可整段注释隐藏
+  - platform: uptime    # 运行时长
     name: "[DEBUG]Uptime"
     id: uptime_sec
     entity_category: "diagnostic"
+    internal: true      # 注释此行可开启调试
 
 text_sensor:
   - platform: wifi_info
@@ -389,7 +393,7 @@ switch:
   - platform: template
     name: "[DEBUG] Dino Jump Switch"
     id: virtual_dino_jump_switch
-    internal: true # 注释此行开启调试
+    internal: true # 注释此行可开启调试
     entity_category: "diagnostic"
     icon: "mdi:controller"
     turn_on_action:
@@ -974,6 +978,7 @@ binary_sensor:
     name: "[DEBUG]PM Smart Tracking"
     id: pm_smart_tracking_flag
     entity_category: "diagnostic"
+    internal: true # 注释此行可开启调试
     lambda: 'return id(pm_smart_tracking);'
 
 
@@ -1002,7 +1007,7 @@ button:
   - platform: template
     name: "[DEBUG] Dino"
     id: virtual_dino_button
-    internal: true # 注释此行开启调试
+    internal: true # 注释此行可开启调试
     entity_category: "diagnostic"
     icon: "mdi:controller-classic"
     on_press:
