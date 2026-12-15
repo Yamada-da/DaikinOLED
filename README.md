@@ -78,6 +78,7 @@ Video tutorials and 3D case will be added here in future updates.<br />
 
 #### 最近更新：
 1. V2.7版已添加智能PM2.5检测模式，检测到超出基线阈值则执行持续，直到到稳定新阈值（数值均可自定义）<br />
+   V2.6版本请使用ESPHome 2026.10.0；V2.7支持使用最新版本编译（截稿前版本：2026.11.3）<br />
 2. 临时修复上游ESPHome更新带来的CM1106传感器BUG（来自[#1](https://github.com/Yamada-da/DaikinOLED/issues/1) 感谢 @Nbdyan），等待上游修复后再跟进[#24002](https://github.com/esphome/esphome/pull/24002)<br />
 
 #### 更新计划：
