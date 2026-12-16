@@ -14,7 +14,7 @@ Video tutorials and 3D case will be added here in future updates.<br />
 2.42"OLED外壳：https://makerworld.com.cn/zh/models/3405150<br />
 
 #### 灵感来自louliangsheng大佬的[项目](https://github.com/louliangsheng/daikin-air-sensor.) <br />
-原版项目已经不能在新版Esphome下编译，遂重写了整个项目，已经更新了16个版本了(x)<br />
+原版项目已经不能在新版Esphome下编译，遂重写了整个项目，已经更新了17个版本了(x)<br />
 ### 制作教程<br />
 #### 准备材料：
 1. Daikin BRY88AB151K主机1个（暂不支持BRY88AA151K，AA主机里的传感器型号不同）
